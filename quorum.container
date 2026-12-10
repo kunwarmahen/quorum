@@ -1,0 +1,45 @@
+# Systemd quadlet for the Quorum container (rootless podman).
+#
+# The copy in the Quorum repo is the source of truth: ./start.sh renders it
+# into ~/.config/containers/systemd/quorum.container (filling in the repo's
+# path) and reloads systemd. Edit the repo copy; start.sh overwrites the
+# installed one. %h is your home dir.
+
+[Unit]
+Description=Quorum Web App Service
+After=network-online.target
+# Keep retrying instead of giving up after 5 fast failures at boot.
+StartLimitIntervalSec=0
+
+[Container]
+ContainerName=quorum
+Image=localhost/quorum-app:latest
+
+# Ports mapping (7080 on host -> 8080 in container)
+PublishPort=7080:8080
+
+# Single source of truth for config: the repo's .env, the same file start.sh
+# and docker-compose.yml read. Keeping these values here as well is what let
+# OBS_PASSWORD and the STT port drift out of sync.
+EnvironmentFile=@REPO_DIR@/.env
+
+# Not in .env: these describe the mount below, so they live with it.
+Environment=DATA_DIR=/data
+Environment=HOST_DATA_DIR=%h/MeetingMinutes
+
+Volume=%h/MeetingMinutes:/data:z
+Volume=@REPO_DIR@/certs:/certs:ro,z
+
+# Reach the host via 169.254.1.2, pasta's --map-guest-addr: pasta copies the
+# host's LAN IP into the container, so inside it that IP is the container
+# itself and Ollama/Whisper get "connection refused". Podman 5.7 still maps
+# host.containers.internal to the LAN IP, so override it too.
+# (Resolving "host-gateway" here fails at boot before the network is up.)
+PodmanArgs=--add-host=linux-al-ml-beast.singhs:169.254.1.2 --add-host=host.containers.internal:169.254.1.2
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

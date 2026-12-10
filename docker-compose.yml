@@ -1,8 +1,8 @@
 # Quorum stack.
 #
-# NOTE: normal startup is ./start.sh, which builds the image and restarts the
-# systemd quadlet at ~/.config/containers/systemd/quorum.container (that unit
-# is what survives a reboot).
+# NOTE: normal startup is ./start.sh, which builds the image, installs the
+# systemd quadlet ./quorum.container to ~/.config/containers/systemd/ and
+# restarts it (that unit is what survives a reboot).
 #
 # This file is for one-off local runs only. It claims the same container name
 # ("quorum") and the same host port 7080 as the unit, so stop the unit first:

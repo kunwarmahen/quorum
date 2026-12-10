@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Bring up the Quorum stack and make sure the Ollama model is available.
 #
-# The container is managed by systemd via the quadlet at
-#   ~/.config/containers/systemd/quorum.container
-# so it also comes back automatically after a reboot. This script builds the
-# image and hands over to systemd; it deliberately does NOT run
+# The container is managed by systemd via the quadlet ./quorum.container,
+# which this script installs to ~/.config/containers/systemd/, so it also
+# comes back automatically after a reboot. This script builds the image,
+# installs the quadlet and hands over to systemd; it deliberately does NOT run
 # "podman compose up", which would fight the unit for the name "quorum" and
 # port 7080.
 set -euo pipefail
@@ -13,6 +13,7 @@ cd "$(dirname "$0")"
 
 IMAGE="localhost/quorum-app:latest"
 UNIT="quorum.service"
+QUADLET_DIR="${HOME}/.config/containers/systemd"
 DATA_DIR="${HOME}/MeetingMinutes"
 
 mkdir -p "${DATA_DIR}/recordings"
@@ -42,6 +43,10 @@ fi
 
 echo "==> Building ${IMAGE}"
 podman build -t "${IMAGE}" ./app
+
+echo "==> Installing quadlet to ${QUADLET_DIR}/quorum.container"
+mkdir -p "${QUADLET_DIR}"
+sed "s|@REPO_DIR@|${PWD}|g" quorum.container > "${QUADLET_DIR}/quorum.container"
 
 echo "==> Restarting ${UNIT}"
 # Picks up edits to the quadlet, and clears the failed state from any earlier
